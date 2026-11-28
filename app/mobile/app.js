@@ -1,0 +1,85 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const cfg=window.INTROCASO_CONFIG||{};
+const ready=Boolean(cfg.supabaseUrl&&cfg.supabaseAnonKey);
+const supabase=ready?createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TYPES=["fascicoli","atti","scadenze","modelli"];
+let current="home",records={fascicoli:[],atti:[],scadenze:[],modelli:[]},session=null,chat=[];
+const localKey="introcaso_mobile_cache_v1";
+function setStatus(t){$("#sync-state").textContent=t;}
+function cache(){try{localStorage.setItem(localKey,JSON.stringify(records));}catch(e){setStatus("Cache locale non disponibile");}}
+function loadCache(){try{const x=JSON.parse(localStorage.getItem(localKey)||"{}");for(const t of TYPES)records[t]=Array.isArray(x[t])?x[t]:[];}catch{}}
+function showLogin(msg=""){ $("#login").hidden=false;$("#app").hidden=true;$("#login-status").textContent=msg;}
+function showApp(){ $("#login").hidden=true;$("#app").hidden=false;render();}
+async function syncAll(){
+ if(!session||!supabase){setStatus("Configurazione cloud necessaria");return;}
+ setStatus("Sincronizzazione…");
+ try{
+  const {data,error}=await supabase.from("studio_records").select("id,record_type,data,updated_at,deleted_at").eq("user_id",session.user.id);
+  if(error)throw error;
+  const remote={};for(const t of TYPES)remote[t]=[];
+  for(const row of data||[]){if(!TYPES.includes(row.record_type)||row.deleted_at)continue;remote[row.record_type].push({...row.data,_cloudId:row.id,_updatedAt:row.updated_at});}
+  // Il cloud è la fonte condivisa. I dati locali in cache restano recuperabili finché il primo sync non è completato.
+  for(const t of TYPES)records[t]=remote[t];
+  cache();setStatus("Sincronizzato · "+new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"}));render();
+ }catch(e){setStatus("Sync non riuscita: "+(e.message||"errore"));}
+}
+async function saveRecord(type,obj){
+ const id=obj._cloudId||crypto.randomUUID(),now=new Date().toISOString();
+ const payload={...obj};delete payload._cloudId;delete payload._updatedAt;
+ const row={id,user_id:session.user.id,record_type:type,data:payload,updated_at:now,deleted_at:null};
+ const {error}=await supabase.from("studio_records").upsert(row,{onConflict:"id"});
+ if(error)throw error;
+ const next={...payload,_cloudId:id,_updatedAt:now};
+ const index=records[type].findIndex(x=>x._cloudId===id);
+ if(index>=0)records[type][index]=next;else records[type].unshift(next);
+ cache();setStatus("Salvato e sincronizzato");render();
+}
+async function deleteRecord(type,id){
+ const {error}=await supabase.from("studio_records").update({deleted_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",id).eq("user_id",session.user.id);
+ if(error)throw error;records[type]=records[type].filter(x=>x._cloudId!==id);cache();render();
+}
+function panel(title,body){return `<section class="panel"><h2>${title}</h2>${body}</section>`;}
+function list(type){
+ const a=records[type];if(!a.length)return panel("Elementi salvati","<p class='muted'>Nessun elemento registrato.</p>");
+ return panel("Elementi salvati",a.map(x=>`<div class="item"><strong>${esc(x.titolo||x.rg||x.descrizione||"Senza titolo")}</strong><p class="muted">${esc(x.parte||x.ufficio||x.data||x.tipo||"")}</p>${x.testo?`<p>${esc(x.testo.slice(0,240))}${x.testo.length>240?"…":""}</p>`:""}<button class="action light" data-delete="${esc(x._cloudId)}" data-type="${type}">Elimina</button></div>`).join(""));
+}
+function bindDeletes(){document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=async()=>{if(!confirm("Eliminare questo elemento da tutti i dispositivi?"))return;try{await deleteRecord(b.dataset.type,b.dataset.delete);}catch(e){alert(e.message);}});}
+function render(){
+ const title={home:"Panoramica",fascicoli:"Fascicoli",atti:"Redazione atti",scadenze:"Scadenziario",assistente:"Assistente AI",altro:"Altri servizi"};$("#page-title").textContent=title[current]||"Studio";
+ let html="";
+ if(current==="home")html=`<div class="grid"><div class="card"><h3>Fascicoli</h3><div class="metric">${records.fascicoli.length}</div></div><div class="card"><h3>Bozze</h3><div class="metric">${records.atti.length}</div></div><div class="card"><h3>Scadenze</h3><div class="metric">${records.scadenze.length}</div></div></div>`+panel("Benvenuto","<p>Area personale dello Studio Legale Introcaso. Le modifiche vengono sincronizzate con il computer quando il collegamento cloud è configurato.</p><button class='action gold' data-goto='fascicoli'>Nuovo fascicolo</button><button class='action' data-goto='assistente'>Apri assistente AI</button>");
+ if(current==="fascicoli")html=panel("Nuovo fascicolo",`<form id="f-form"><label>Numero R.G. / riferimento</label><input name="rg" required><label>Autorità giudiziaria</label><input name="ufficio"><label>Parte assistita</label><input name="parte" required><label>Controparte</label><input name="controparte"><label>Materia</label><input name="materia"><label>Giudice / sezione</label><input name="giudice"><label>Annotazioni</label><textarea name="note"></textarea><button class="primary">Salva fascicolo</button></form>`)+list("fascicoli");
+ if(current==="atti")html=panel("Nuova bozza",`<form id="a-form"><label>Titolo dell'atto</label><input name="titolo" required><label>Tipologia</label><select name="tipo"><option>Civile</option><option>Penale</option><option>Penale minorile</option><option>Amministrativo / TAR</option><option>Famiglia</option><option>Lavoro / previdenza</option><option>Esecuzione civile</option><option>Stragiudiziale</option></select><label>Fascicolo / R.G.</label><input name="rg"><label>Testo</label><textarea name="testo" required></textarea><button class="primary">Salva bozza</button></form>`)+list("atti");
+ if(current==="scadenze")html=panel("Nuova scadenza",`<form id="s-form"><label>Descrizione</label><input name="descrizione" required><label>Data</label><input type="date" name="data" required><label>Fascicolo / R.G.</label><input name="rg"><label>Note sul calcolo</label><textarea name="note"></textarea><button class="primary">Salva promemoria</button></form>`)+list("scadenze");
+ if(current==="assistente")html=panel("Assistente giuridico AI",`<p class="muted">La chiave OpenAI non viene inserita nell'iPhone: le richieste passano da una funzione server protetta. La funzione sarà attivata dopo la configurazione del progetto cloud.</p><div id="chat" class="chat">${chat.map(m=>`<div class="bubble ${m.role}">${esc(m.content)}</div>`).join("")||"Scrivi il tuo quesito giuridico."}</div><label>La tua richiesta</label><textarea id="question" placeholder="Descrivi il caso o chiedi di redigere un atto…"></textarea><button id="ask-ai" class="primary">Invia all'assistente</button><p id="ai-status" class="status"></p>`);
+ if(current==="altro")html=panel("Altri servizi",`<div class="item"><strong>Ricerca giuridica</strong><p>Ricerca normativa e giurisprudenziale con fonti istituzionali: in attivazione.</p></div><div class="item"><strong>Banche dati</strong><p><a href="https://bdp.giustizia.it/search/standard?target=provvedimento&sort_field=data&sort_order=desc" target="_blank" rel="noopener">Banca Dati di Merito</a> · <a href="https://www.italgiure.giustizia.it/" target="_blank" rel="noopener">Italgiure</a></p></div><div class="item"><strong>Compensi e calcoli</strong><p>Calcolo aritmetico in preparazione.</p></div><div class="item"><strong>Cartella ATTI</strong><p>I documenti locali di Windows restano sul PC; la condivisione documentale sicura sarà aggiunta tramite archivio cloud cifrato.</p></div><div class="item"><strong>Account</strong><p>${esc(session?.user?.email)}</p></div>`);
+ $("#view").innerHTML=html;bindDeletes();
+ document.querySelectorAll("[data-goto]").forEach(b=>b.onclick=()=>go(b.dataset.goto));
+ const forms=[["f-form","fascicoli"],["a-form","atti"],["s-form","scadenze"]];
+ for(const [id,type] of forms){const f=$("#"+id);if(f)f.onsubmit=async e=>{e.preventDefault();const obj=Object.fromEntries(new FormData(f));try{await saveRecord(type,obj);}catch(err){alert("Salvataggio non riuscito: "+err.message);}};}
+ if($("#ask-ai"))$("#ask-ai").onclick=askAI;
+}
+function go(v){current=v;document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("active",b.dataset.view===v));render();}
+async function askAI(){
+ const q=$("#question").value.trim();if(!q)return;const b=$("#ask-ai"),status=$("#ai-status");b.disabled=true;status.textContent="L'assistente sta elaborando…";chat.push({role:"user",content:q});render();try{
+  const {data,error}=await supabase.functions.invoke("legal-assistant",{body:{messages:chat,webSearch:false,officialOnly:false}});
+  if(error)throw error;chat.push({role:"assistant",content:data.text||"Nessuna risposta."});status.textContent="Risposta ricevuta.";
+ }catch(e){status.textContent="Assistente non ancora configurato: "+(e.message||"verificare la funzione server");}finally{render();if($("#ask-ai"))$("#ask-ai").disabled=false;}
+}
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)go(b.dataset.view);});
+$("#sync-now").onclick=syncAll;
+$("#login-btn").onclick=async()=>{
+ if(!ready){showLogin("Configurazione cloud non ancora inserita. Prima occorre creare il progetto sicuro dello Studio.");return;}
+ const email=$("#email").value.trim(),password=$("#password").value;
+ $("#login-btn").disabled=true;$("#login-status").textContent="Accesso…";
+ try{const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;session=data.session;showApp();await syncAll();}
+ catch(e){$("#login-status").textContent="Accesso non riuscito: "+e.message;}finally{$("#login-btn").disabled=false;}
+};
+$("#logout").onclick=async()=>{await supabase.auth.signOut();session=null;showLogin("Sessione terminata.");};
+loadCache();
+if(ready){
+ supabase.auth.getSession().then(async({data})=>{session=data.session;if(session){showApp();await syncAll();}else showLogin();});
+ supabase.auth.onAuthStateChange((_event,s)=>{session=s;if(!s)showLogin();});
+}else showLogin("La PWA è pronta, ma il collegamento al database protetto deve ancora essere configurato.");
+if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
