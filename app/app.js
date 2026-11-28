@@ -8,7 +8,7 @@ async function cloudPushBucket(k,v,previous=[]){
  try{
   const keep=new Set(v.map(x=>x._cloudId).filter(Boolean));
   const removed=previous.filter(x=>x._cloudId&&!keep.has(x._cloudId));
-  for(const x of removed){const result=await cloudClient.from("studio_records").update({deleted_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",x._cloudId).eq("user_id",cloudUser.id);if(result.error)throw result.error;}
+  for(const x of removed){const result=await cloudClient.from("studio_records").update({deleted_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",x._cloudId).eq("user_id",cloudUser.id);if(result.error)throw result.error;const ids=JSON.parse(localStorage.getItem("introcaso_deleted_ids")||"[]");if(!ids.includes(x._cloudId)){ids.push(x._cloudId);localStorage.setItem("introcaso_deleted_ids",JSON.stringify(ids));}}
   const rows=v.map(x=>{if(!x._cloudId)x._cloudId=crypto.randomUUID();x._updatedAt=new Date().toISOString();const data={...x};delete data._cloudId;delete data._updatedAt;return{id:x._cloudId,user_id:cloudUser.id,record_type:k,data,updated_at:x._updatedAt,deleted_at:null};});
   if(rows.length){const {error}=await cloudClient.from("studio_records").upsert(rows,{onConflict:"id"});if(error)throw error;}
   localStorage.setItem("introcaso_"+k,JSON.stringify(v));
@@ -24,7 +24,7 @@ async function cloudSyncAll(){
   const remote={};for(const t of cloudTypes)remote[t]=[];
   for(const row of data||[]){if(!cloudTypes.includes(row.record_type)||row.deleted_at)continue;remote[row.record_type].push({...row.data,_cloudId:row.id,_updatedAt:row.updated_at});}
   for(const type of cloudTypes){
-   const local=store.get(type),byId=new Map(local.filter(x=>x._cloudId).map(x=>[x._cloudId,x]));
+   const local=store.get(type).filter(x=>!x._cloudId||(!deletedIds.has(x._cloudId)&&!localDeleted.has(x._cloudId))),byId=new Map(local.filter(x=>x._cloudId).map(x=>[x._cloudId,x]));
    for(const r of remote[type]){const l=byId.get(r._cloudId);if(!l||String(r._updatedAt||"")>String(l._updatedAt||""))byId.set(r._cloudId,r);}
    const merged=[...byId.values()];
    const localUnlinked=local.filter(x=>!x._cloudId);
