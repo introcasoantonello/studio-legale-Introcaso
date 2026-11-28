@@ -17,10 +17,10 @@ async function syncAll(){
  try{
   const {data,error}=await supabase.from("studio_records").select("id,record_type,data,updated_at,deleted_at").eq("user_id",session.user.id);
   if(error)throw error;
-  const remote={};for(const t of TYPES)remote[t]=[];
+  const remote={};for(const t of TYPES)remote[t]=[];const deletedIds=new Set((data||[]).filter(row=>row.deleted_at).map(row=>row.id));
   for(const row of data||[]){if(!TYPES.includes(row.record_type)||row.deleted_at)continue;remote[row.record_type].push({...row.data,_cloudId:row.id,_updatedAt:row.updated_at});}
   for(const t of TYPES){
-   const local=records[t]||[],byId=new Map(local.filter(x=>x._cloudId).map(x=>[x._cloudId,x]));
+   const local=(records[t]||[]).filter(x=>!x._cloudId||!deletedIds.has(x._cloudId)),byId=new Map(local.filter(x=>x._cloudId).map(x=>[x._cloudId,x]));
    for(const r of remote[t]){const l=byId.get(r._cloudId);if(!l||String(r._updatedAt||"")>String(l._updatedAt||""))byId.set(r._cloudId,r);}
    const merged=[...byId.values()];
    for(const x of local.filter(x=>!x._cloudId)){x._cloudId=crypto.randomUUID();x._updatedAt=new Date().toISOString();merged.push(x);}
