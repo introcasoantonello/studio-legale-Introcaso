@@ -5,7 +5,7 @@ Il workflow GitHub Actions compila automaticamente l'installer Windows. Aprire l
 
 ## Moduli
 
-Versione 1.6.0: analisi strutturata di fascicoli da 1 a 4 documenti, confronto documentale, controllo qualità giuridico-processuale delle bozze e prompt rafforzati per ricerca e redazione. Include OCR locale dei PDF scannerizzati (fino a 30 pagine per documento) e accesso integrato alla Banca Dati di Merito del Ministero della Giustizia. Il modello linguistico italiano OCR viene scaricato al primo utilizzo e richiede una connessione internet per il download iniziale.
+Versione 1.6.1: aggiunge una direttiva redazionale globale alle istruzioni API dell'assistente, attiva in ogni conversazione e in tutti i moduli di redazione. Evita formule stereotipate, enfasi generica, ripetizioni e transizioni meccaniche; privilegia uno stile naturale, concreto e professionale, senza alterare precisione giuridica o contenuti documentali. La direttiva è applicata dal processo principale Electron, non dipende dal prompt manuale. Restano incluse tutte le funzioni della versione 1.6.0: analisi strutturata di fascicoli da 1 a 4 documenti, confronto documentale, controllo qualità giuridico-processuale delle bozze e prompt rafforzati per ricerca e redazione. Include OCR locale dei PDF scannerizzati (fino a 30 pagine per documento) e accesso integrato alla Banca Dati di Merito del Ministero della Giustizia. Il modello linguistico italiano OCR viene scaricato al primo utilizzo e richiede una connessione internet per il download iniziale.
 Fascicoli, redazione assistita, assistente GPT integrato, ricerca giuridica online con fonti, scadenziario, calcoli aritmetici, archivio modelli e collegamento alla cartella ATTI locale.
 
 ### Redazione assistita multidisciplinare
