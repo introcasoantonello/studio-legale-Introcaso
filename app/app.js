@@ -15,7 +15,7 @@ async function cloudPushBucket(k,v){
   localStorage.setItem("introcaso_"+k,JSON.stringify(v));
  }catch(e){cloudStatus("Salvataggio locale effettuato; sync cloud non riuscita: "+e.message);}
 }
-const store={get(k){try{const raw=localStorage.getItem("introcaso_"+k);const value=JSON.parse(raw||"[]");return Array.isArray(value)?value:[]}catch(e){console.error("Archivio locale non leggibile:",k,e);return[]}},set(k,v){try{if(cloudClient&&cloudUser)cloudPushBucket(k,v);else localStorage.setItem("introcaso_"+k,JSON.stringify(v));}catch(e){console.error("Salvataggio locale non riuscito:",k,e);alert("Impossibile salvare i dati locali: "+e.message)}}};
+const store={get(k){try{const raw=localStorage.getItem("introcaso_"+k);const value=JSON.parse(raw||"[]");return Array.isArray(value)?value:[]}catch(e){console.error("Archivio locale non leggibile:",k,e);return[]}},set(k,v){try{const previous=JSON.parse(localStorage.getItem("introcaso_"+k)||"[]");localStorage.setItem("introcaso_"+k,JSON.stringify(v));if(cloudClient&&cloudUser)cloudPushBucket(k,v,previous);}catch(e){console.error("Salvataggio locale non riuscito:",k,e);alert("Impossibile salvare i dati locali: "+e.message)}}};
 async function cloudSyncAll(){
  if(!cloudClient||!cloudUser)return;
  cloudSyncBusy=true;cloudStatus("Sincronizzazione in corso…");
