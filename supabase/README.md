@@ -18,8 +18,12 @@ Questa cartella contiene lo schema iniziale Supabase e la funzione server per l'
 - La chiave OpenAI resta nei secrets server, non nel browser o nel repository.
 - Il service role non deve essere inserito in `config.js`, nel client o nel repository.
 - Prima di caricare fascicoli reali, completare backup, retention, cifratura documentale, accordi e verifiche GDPR/segredo professionale.
-- La cache mobile è una copia locale; in questa prima fase le scritture richiedono connessione e login. Non è ancora una modalità offline completa.
+- La PWA non conserva una copia persistente dei fascicoli sul dispositivo; richiede connessione e nuovo accesso quando la sessione termina. Non è una modalità offline.
 - I documenti sono in un bucket privato, con policy che limitano l'accesso alla cartella UUID dell'utente; limite iniziale di upload 25 MB.
 - Non sincronizzare file o documenti riservati fino all'attivazione dello storage privato, delle regole RLS e delle procedure di cancellazione/backup.
 
 La sincronizzazione Windows↔iPhone non è considerata attiva finché l'app Windows non viene aggiornata per leggere/scrivere su questa stessa tabella e finché il progetto Supabase non è configurato e collaudato.
+
+
+## Sessioni e sicurezza locale
+La PWA e l'app Windows usano `persistSession:false`: le credenziali non vengono memorizzate dal client per riaprire automaticamente la sessione. L'utente deve autenticarsi nuovamente dopo la chiusura dell'app. Il database cloud è protetto da RLS; la cartella ATTI locale Windows preesistente continua invece a usare le modalità di archiviazione già descritte nel README dell'app e non è cifrata automaticamente da questa integrazione.
