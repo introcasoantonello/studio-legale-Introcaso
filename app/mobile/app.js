@@ -19,8 +19,15 @@ async function syncAll(){
   if(error)throw error;
   const remote={};for(const t of TYPES)remote[t]=[];
   for(const row of data||[]){if(!TYPES.includes(row.record_type)||row.deleted_at)continue;remote[row.record_type].push({...row.data,_cloudId:row.id,_updatedAt:row.updated_at});}
-  // Il cloud è la fonte condivisa. I dati locali in cache restano recuperabili finché il primo sync non è completato.
-  for(const t of TYPES)records[t]=remote[t];
+  for(const t of TYPES){
+   const local=records[t]||[],byId=new Map(local.filter(x=>x._cloudId).map(x=>[x._cloudId,x]));
+   for(const r of remote[t]){const l=byId.get(r._cloudId);if(!l||String(r._updatedAt||"")>String(l._updatedAt||""))byId.set(r._cloudId,r);}
+   const merged=[...byId.values()];
+   for(const x of local.filter(x=>!x._cloudId)){x._cloudId=crypto.randomUUID();x._updatedAt=new Date().toISOString();merged.push(x);}
+   records[t]=merged;
+   const rows=merged.map(x=>{const data={...x};delete data._cloudId;delete data._updatedAt;return{id:x._cloudId,user_id:session.user.id,record_type:t,data,updated_at:x._updatedAt||new Date().toISOString(),deleted_at:null};});
+   if(rows.length){const up=await supabase.from("studio_records").upsert(rows,{onConflict:"id"});if(up.error)throw up.error;}
+  }
   cache();setStatus("Sincronizzato · "+new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"}));render();
  }catch(e){setStatus("Sync non riuscita: "+(e.message||"errore"));}
 }
