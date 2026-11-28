@@ -3,13 +3,12 @@ let cloudClient=null,cloudUser=null,cloudSyncBusy=false;
 const cloudTypes=["fascicoli","atti","scadenze","modelli"];
 const cloudConfigKey="introcaso_cloud_config";
 function cloudStatus(t){const el=$("#cloud-status");if(el)el.textContent=t;}
-async function cloudPushBucket(k,v){
- if(!cloudClient||!cloudUser||!cloudTypes.includes(k)||cloudSyncBusy)return;
+async function cloudPushBucket(k,v,previous=[]){
+ if(!cloudClient||!cloudUser||!cloudTypes.includes(k))return;
  try{
-  const previous=JSON.parse(localStorage.getItem("introcaso_"+k)||"[]");
   const keep=new Set(v.map(x=>x._cloudId).filter(Boolean));
   const removed=previous.filter(x=>x._cloudId&&!keep.has(x._cloudId));
-  for(const x of removed)await cloudClient.from("studio_records").update({deleted_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",x._cloudId).eq("user_id",cloudUser.id);
+  for(const x of removed){const result=await cloudClient.from("studio_records").update({deleted_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",x._cloudId).eq("user_id",cloudUser.id);if(result.error)throw result.error;}
   const rows=v.map(x=>{if(!x._cloudId)x._cloudId=crypto.randomUUID();x._updatedAt=new Date().toISOString();const data={...x};delete data._cloudId;delete data._updatedAt;return{id:x._cloudId,user_id:cloudUser.id,record_type:k,data,updated_at:x._updatedAt,deleted_at:null};});
   if(rows.length){const {error}=await cloudClient.from("studio_records").upsert(rows,{onConflict:"id"});if(error)throw error;}
   localStorage.setItem("introcaso_"+k,JSON.stringify(v));
