@@ -1,14 +1,14 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const cfg=window.INTROCASO_CONFIG||{};
 const ready=Boolean(cfg.supabaseUrl&&cfg.supabaseAnonKey);
-const supabase=ready?createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+const supabase=ready?createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const TYPES=["fascicoli","atti","scadenze","modelli"];
 let current="home",records={fascicoli:[],atti:[],scadenze:[],modelli:[]},session=null,chat=[];
 const localKey="introcaso_mobile_cache_v1";
 function setStatus(t){$("#sync-state").textContent=t;}
-function cache(){try{localStorage.setItem(localKey,JSON.stringify(records));}catch(e){setStatus("Cache locale non disponibile");}}
-function loadCache(){try{const x=JSON.parse(localStorage.getItem(localKey)||"{}");for(const t of TYPES)records[t]=Array.isArray(x[t])?x[t]:[];}catch{}}
+function cache(){}
+function loadCache(){}
 function showLogin(msg=""){ $("#login").hidden=false;$("#app").hidden=true;$("#login-status").textContent=msg;}
 function showApp(){ $("#login").hidden=true;$("#app").hidden=false;render();}
 async function syncAll(){
