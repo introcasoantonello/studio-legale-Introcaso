@@ -21,7 +21,7 @@ async function cloudSyncAll(){
  try{
   const {data,error}=await cloudClient.from("studio_records").select("id,record_type,data,updated_at,deleted_at").eq("user_id",cloudUser.id);
   if(error)throw error;
-  const remote={};for(const t of cloudTypes)remote[t]=[];
+  const remote={};for(const t of cloudTypes)remote[t]=[];const deletedIds=new Set((data||[]).filter(row=>row.deleted_at).map(row=>row.id));const localDeleted=new Set(JSON.parse(localStorage.getItem("introcaso_deleted_ids")||"[]"));
   for(const row of data||[]){if(!cloudTypes.includes(row.record_type)||row.deleted_at)continue;remote[row.record_type].push({...row.data,_cloudId:row.id,_updatedAt:row.updated_at});}
   for(const type of cloudTypes){
    const local=store.get(type).filter(x=>!x._cloudId||(!deletedIds.has(x._cloudId)&&!localDeleted.has(x._cloudId))),byId=new Map(local.filter(x=>x._cloudId).map(x=>[x._cloudId,x]));
