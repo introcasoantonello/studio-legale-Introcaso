@@ -1,0 +1,2 @@
+[functions.legal-assistant]
+verify_jwt = true

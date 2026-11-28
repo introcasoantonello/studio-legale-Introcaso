@@ -176,6 +176,19 @@ ipcMain.handle("library:scan", async () => {
   if (!stat?.isDirectory()) throw new Error("La cartella selezionata non è più disponibile. Selezionala nuovamente.");
   return { folder: root, files: await walkDocuments(root) };
 });
+ipcMain.handle("library:read-binary", async (_event, relativePath) => {
+  const root = await getLibraryPath();
+  if (!root || typeof relativePath !== "string") throw new Error("Percorso documento non valido.");
+  const base = path.resolve(root);
+  const target = path.resolve(base, relativePath);
+  if (!target.startsWith(base + path.sep)) throw new Error("Percorso esterno alla cartella ATTI non consentito.");
+  const stat = await fs.stat(target);
+  if (!stat.isFile() || stat.size > 25 * 1024 * 1024) throw new Error("Documento non valido o superiore a 25 MB.");
+  const buffer = await fs.readFile(target);
+  const ext = path.extname(target).toLowerCase();
+  const mimeType = ext === ".pdf" ? "application/pdf" : ext === ".docx" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : ext === ".rtf" ? "application/rtf" : "text/plain";
+  return { name: path.basename(target), size: stat.size, mimeType, base64: buffer.toString("base64") };
+});
 ipcMain.handle("library:read-file", async (_event, relativePath) => {
   const root = await getLibraryPath();
   if (!root || typeof relativePath !== "string") throw new Error("Percorso del documento non valido.");

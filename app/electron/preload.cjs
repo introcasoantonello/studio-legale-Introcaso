@@ -11,5 +11,6 @@ contextBridge.exposeInMainWorld("studioAI", {
   chooseLibraryFolder: () => ipcRenderer.invoke("library:choose-folder"),
   scanLibrary: () => ipcRenderer.invoke("library:scan"),
   readLibraryFile: relativePath => ipcRenderer.invoke("library:read-file", relativePath),
+  readLibraryBinary: relativePath => ipcRenderer.invoke("library:read-binary", relativePath),
   searchLibrary: query => ipcRenderer.invoke("library:search", query)
 });

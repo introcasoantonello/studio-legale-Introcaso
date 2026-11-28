@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102b4e"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Studio Introcaso">
+<meta name="description" content="Area riservata Studio Legale Introcaso">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icons/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icons/icon.svg"><link rel="stylesheet" href="./style.css">
+<title>Studio Legale Introcaso</title>
+</head>
+<body>
+<div id="login" class="login-shell"><div class="brand"><div class="mark">I</div><div><small>STUDIO LEGALE</small><strong>INTROCASO</strong></div></div><section class="panel"><h1>Area riservata</h1><p>Accedi al tuo spazio professionale sincronizzato.</p><label>Email</label><input id="email" type="email" autocomplete="username" placeholder="Email dello studio"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password"><button id="login-btn" class="primary">Accedi</button><p id="login-status" class="status"></p><small>Le credenziali sono gestite dal servizio di autenticazione protetto. Non usare la password della PEC o di altri servizi.</small></section></div>
+<div id="app" hidden>
+<header class="topbar"><div class="brand compact"><div class="mark">I</div><div><small>STUDIO LEGALE</small><strong>INTROCASO</strong></div></div><button id="logout" class="ghost">Esci</button></header>
+<div class="syncbar"><span id="sync-state">Non sincronizzato</span><button id="sync-now" class="ghost">Sincronizza</button></div>
+<nav id="tabs" class="tabs"><button data-view="home" class="active">Home</button><button data-view="fascicoli">Fascicoli</button><button data-view="redazione">Redazione</button><button data-view="atti">Atti</button><button data-view="scadenze">Scadenze</button><button data-view="assistente">Assistente AI</button><button data-view="ricerca">Ricerca</button><button data-view="documenti">Documenti</button><button data-view="archivio">Modelli</button><button data-view="calcoli">Calcoli</button><button data-view="banche">Banche dati</button></nav>
+<main><h1 id="page-title">Panoramica</h1><section id="view"></section></main>
+<footer>Studio Legale Introcaso · Area riservata</footer>
+</div>
+<script src="./config.js"></script><script type="module" src="./app.js"></script>
+</body></html>
