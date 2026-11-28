@@ -43,7 +43,7 @@ async function cloudConnect(){
  if(!window.supabase?.createClient){cloudStatus("Libreria cloud non caricata: verifica la connessione internet.");return;}
  if(!url||!key||!email||!password){cloudStatus("Inserisci URL, chiave pubblica, email e password del progetto cloud.");return;}
  try{
-  cloudClient=window.supabase.createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true}});
+  cloudClient=window.supabase.createClient(url,key,{auth:{persistSession:false,autoRefreshToken:true}});
   const {data,error}=await cloudClient.auth.signInWithPassword({email,password});if(error)throw error;
   cloudUser=data.user;localStorage.setItem(cloudConfigKey,JSON.stringify({url,key}));
   $("#cloud-password").value="";cloudStatus("Accesso effettuato. Sincronizzazione…");await cloudSyncAll();
@@ -52,7 +52,7 @@ async function cloudConnect(){
 async function cloudRestore(){
  try{
   const cfg=JSON.parse(localStorage.getItem(cloudConfigKey)||"null");if(!cfg||!window.supabase?.createClient)return;
-  cloudClient=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true}});
+  cloudClient=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:false,autoRefreshToken:true}});
   const {data}=await cloudClient.auth.getSession();cloudUser=data.session?.user||null;
   if(cloudUser)await cloudSyncAll();
  }catch(e){cloudStatus("Sessione cloud da ripristinare: "+e.message);}
