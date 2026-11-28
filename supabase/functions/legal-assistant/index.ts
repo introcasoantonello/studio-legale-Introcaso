@@ -5,7 +5,7 @@ Deno.serve(async(req)=>{
  try{
   const auth=req.headers.get("Authorization");
   if(!auth)throw new Error("Autenticazione richiesta.");
-  const url=Deno.env.get("SUPABASE_URL")!,anon=Deno.env.get("SUPABASE_ANON_KEY")!,service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const url=Deno.env.get("SUPABASE_URL")!,anon=Deno.env.get("SUPABASE_ANON_KEY")!;
   const client=createClient(url,anon,{global:{headers:{Authorization:auth}}});
   const {data:{user},error:userError}=await client.auth.getUser();
   if(userError||!user)throw new Error("Sessione non valida.");
