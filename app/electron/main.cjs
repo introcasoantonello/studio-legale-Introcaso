@@ -98,7 +98,7 @@ async function setLibraryPath(folder) {
   await fs.mkdir(app.getPath("userData"), { recursive: true });
   await fs.writeFile(libraryConfigPath(), JSON.stringify({ folder }), { mode: 0o600 });
 }
-const supportedExtensions = new Set([".pdf", ".docx", ".txt", ".rtf"]);
+const supportedExtensions = new Set([".pdf", ".docx", ".txt", ".rtf"]);\nconst selectedDocumentPaths = new Set();
 const MAX_DOC_BYTES = 10 * 1024 * 1024;
 async function walkDocuments(root, dir = root, found = []) {
   if (found.length >= 2000) return found;
@@ -162,7 +162,7 @@ async function ocrPdf(buffer) {
     if (worker) await worker.terminate().catch(() => {});
   }
 }
-ipcMain.handle("library:get-folder", async () => ({ folder: await getLibraryPath() }));
+ipcMain.handle("library:choose-files", async () => {\n  const result = await dialog.showOpenDialog({ title: "Carica documenti nel fascicolo", properties: ["openFile", "multiSelections"], filters: [{ name: "Documenti supportati", extensions: ["pdf", "docx", "txt", "rtf"] }] });\n  if (result.canceled) return { canceled: true, files: [] };\n  const files = [];\n  for (const filePath of result.filePaths) {\n    const ext = path.extname(filePath).toLowerCase();\n    if (!supportedExtensions.has(ext)) continue;\n    const stat = await fs.stat(filePath);\n    if (!stat.isFile()) continue;\n    selectedDocumentPaths.add(path.resolve(filePath));\n    files.push({ name: path.basename(filePath), path: path.resolve(filePath), extension: ext, size: stat.size, modified: stat.mtime.toISOString() });\n  }\n  return { canceled: false, files };\n});\nipcMain.handle("library:read-selected-file", async (_event, filePath) => {\n  if (typeof filePath !== "string" || !selectedDocumentPaths.has(path.resolve(filePath))) throw new Error("Il documento non risulta selezionato tramite la finestra di caricamento.");\n  const text = await extractDocument(filePath);\n  return { name: path.basename(filePath), text: text.slice(0, 45000), truncated: text.length > 45000 };\n});\nipcMain.handle("library:get-folder", async () => ({ folder: await getLibraryPath() }));
 ipcMain.handle("library:choose-folder", async () => {
   const result = await dialog.showOpenDialog({ title: "Seleziona la cartella ATTI", properties: ["openDirectory"] });
   if (result.canceled || !result.filePaths[0]) return { canceled: true };
