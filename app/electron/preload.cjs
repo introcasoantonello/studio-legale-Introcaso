@@ -8,7 +8,7 @@ contextBridge.exposeInMainWorld("studioAI", {
   deleteKey: () => ipcRenderer.invoke("ai:delete-key"),
   chat: payload => ipcRenderer.invoke("ai:chat", payload),
   libraryFolder: () => ipcRenderer.invoke("library:get-folder"),
-  chooseLibraryFolder: () => ipcRenderer.invoke("library:choose-folder"),
+  chooseLibraryFolder: () => ipcRenderer.invoke("library:choose-folder"),\n  chooseFiles: () => ipcRenderer.invoke("library:choose-files"),\n  readSelectedFile: filePath => ipcRenderer.invoke("library:read-selected-file", filePath),
   scanLibrary: () => ipcRenderer.invoke("library:scan"),
   readLibraryFile: relativePath => ipcRenderer.invoke("library:read-file", relativePath),
   searchLibrary: query => ipcRenderer.invoke("library:search", query)
